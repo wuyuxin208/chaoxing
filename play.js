@@ -1,7 +1,7 @@
 (()=>{
- const practiceCourses=[];
- const discussionCourses=[];
- const courseId=new URLSearchParams(location.search).get('courseId');
+ const autoPractice=true;
+ const autoSubmit=true;
+ const autoDiscussion=true;
  const key='cxVideo:'+new URLSearchParams(location.search).get('courseId');
  const button=document.createElement('button');
  button.type='button';
@@ -52,7 +52,7 @@
    generation++;active=false;reviewing=false;
    clearInterval(timer);
    sessionStorage.removeItem(key);
-   button.textContent=msg+' · 开始连播 1.3.11';
+   button.textContent=msg+' · 开始连播 1.3.12';
  }
  let reviewing=false,reviewWatcher;
  async function submitPractice(doc,source,ticket){
@@ -144,8 +144,9 @@
          button.textContent='未找到题目 · 点击重试';retry.hidden=false;retry.textContent='继续下一节';retry.onclick=()=>{retry.hidden=true;advance()};
          return;
        }
+       if(!autoSubmit)return stop('已关闭自动交卷，请自行检查答案');
        const tests=[doc,...frames(doc).map(f=>f.contentDocument).filter(Boolean)].filter(d=>d.body&&practiceReady(d));
-       if(tests.length===1&&practiceCourses.includes(courseId)&&
+       if(tests.length===1&&autoSubmit&&
           new URLSearchParams(tests[0].location.search).get('workId')){
          submitPractice(tests[0],source,ticket).catch(()=>{if(ticket===generation)stop('请核对练习状态')});
          return;
@@ -247,11 +248,11 @@
        continue;
      }
      if(task.type==='讨论'){
-       if(!discussionCourses.includes(courseId))return stop('请自行参与讨论');
+       if(!autoDiscussion)return stop('请自行参与讨论');
        await runDiscussion(page,()=>id===generation&&root()===page,msg=>button.textContent=msg);
        replied=true;continue;
      }
-     if(task.type==='练习')return practiceCourses.includes(courseId)?review():stop('请自行完成练习');
+     if(task.type==='练习')return autoPractice?review():stop('请自行完成练习');
      if(task.type==='课件'){
        const label='课件 '+(decks.indexOf(el)+1)+'/'+decks.length;
        let reader;
